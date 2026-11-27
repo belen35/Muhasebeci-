@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Muhasebe Defterim</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --gold: #f59e0b;
+    --blue: #3b82f6;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
+  
+  /* Üst Başlık ve Kurlar */
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header h1 { font-size: 1.25rem; font-weight: 700; color: #fff; }
+  .rate-bar { display: flex; gap: 6px; background: var(--card); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+  .rate-item { display: flex; flex-direction: column; }
+  .rate-item span:first-child { color: var(--muted); font-size: 0.7rem; }
+  .rate-item span:last-child { font-weight: 700; color: var(--gold); }
+  .btn-rate { background: var(--blue); color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+  /* Takvim Kutusu */
+  .calendar-box { background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .calendar-box label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  .calendar-box input[type="month"] { background: var(--bg); color: #fff; border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; }
+
+  /* Gelir - Gider Ana Kutuları */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .summary-box { padding: 14px; border-radius: 14px; cursor: pointer; transition: transform 0.15s; border: 1px solid transparent; }
+  .summary-box:active { transform: scale(0.98); }
+  .box-income { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.4); }
+  .box-expense { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.4); }
+  .summary-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .box-income .summary-title { color: var(--green); }
+  .box-expense .summary-title { color: var(--red); }
+  .summary-amount { font-size: 1.25rem; font-weight: 800; color: #fff; }
+  .summary-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+
+  /* Net Durum Çubuğu */
+  .net-bar { background: var(--card); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; }
+
+  /* Bölüm Başlıkları */
+  .section-title { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; font-weight: 700; }
+
+  /* Gider Kategorileri Grid */
+  .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cat-card { background: var(--card); padding: 11px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
+  .cat-card:active { background: var(--card-hover); }
+  .cat-name { font-size: 0.82rem; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+  .cat-total { font-size: 0.95rem; font-weight: 700; color: var(--red); }
+  .cat-extra { font-size: 0.7rem; color: var(--gold); margin-top: 3px; }
+  .cat-cc-info { font-size: 0.68rem; color: #38bdf8; margin-top: 3px; }
+
+  /* Yüzen Ekle Butonu */
+  .fab { position: fixed; bottom: 18px; right: 18px; background: var(--blue); color: #fff; width: 58px; height: 58px; border-radius: 50%; border: none; font-size: 2rem; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 90; }
+
+  /* Modal (Açılır Pencereler) */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: flex-end; justify-content: center; }
+  .modal.active { display: flex; }
+  .modal-content { background: var(--card); width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 18px; max-height: 88vh; overflow-y: auto; border-top: 1px solid var(--border); animation: slideUp 0.2s ease-out; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .modal-header h2 { font-size: 1.05rem; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+
+  /* Form Elemanları */
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  .form-group select, .form-group input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.95rem; }
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .type-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-weight: 700; cursor: pointer; }
+  .type-btn.active-inc { background: var(--green); color: #fff; border-color: var(--green); }
+  .type-btn.active-exp { background: var(--red); color: #fff; border-color: var(--red); }
+  .calc-preview { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--gold); color: var(--gold); padding: 8px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; margin-bottom: 12px; display: none; }
+  .save-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--blue); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+
+  /* Kayıt Listesi */
+  .entry-list { display: flex; flex-direction: column; gap: 8px; }
+  .entry-item { background: var(--bg); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .entry-info { display: flex; flex-direction: column; gap: 2px; }
+  .entry-cat { font-size: 0.85rem; font-weight: 700; color: #fff; }
+  .entry-desc { font-size: 0.75rem; color: var(--muted); }
+  .entry-date { font-size: 0.7rem; color: #64748b; }
+  .entry-right { text-align: right; display: flex; align-items: center; gap: 10px; }
+  .entry-val { font-weight: 700; font-size: 0.92rem; }
+  .del-btn { background: rgba(239,68,68,0.2); color: var(--red); border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📒 Muhasebe Defterim</h1>
+    <span id="liveStatus" style="font-size:0.7rem; color:var(--green);">● Hazır</span>
+  </div>
+
+  <!-- Güncel Kur Çubuğu -->
+  <div class="rate-bar">
+    <div class="rate-item">
+      <span>Dolar ($)</span>
+      <span id="dispUsd">34.50 ₺</span>
+    </div>
+    <div class="rate-item">
+      <span>Euro (€)</span>
+      <span id="dispEur">37.20 ₺</span>
+    </div>
+    <div class="rate-item">
+      <span>Gram Altın</span>
+      <span id="dispGold">3050.00 ₺</span>
+    </div>
+    <button class="btn-rate" onclick="openRateModal()">Kurları Düzenle</button>
+  </div>
+
+  <!-- Takvim Kutusu -->
+  <div class="calendar-box">
+    <label for="monthPicker">📅 Dönem Seçimi:</label>
+    <input type="month" id="monthPicker" onchange="renderAll()">
+  </div>
+
+  <!-- Gelir ve Gider Ana Kutuları -->
+  <div class="summary-grid">
+    <div class="summary-box box-income" onclick="openListModal('income', 'ALL')">
+      <div class="summary-title">
+        <span>GELİR</span>
+        <span>▲</span>
+      </div>
+      <div class="summary-amount" id="totalIncome">0,00 ₺</div>
+      <div class="summary-sub">Girdileri görmek için dokun</div>
+    </div>
+
+    <div class="summary-box box-expense" onclick="openListModal('expense', 'ALL')">
+      <div class="summary-title">
+        <span>GİDER</span>
+        <span>▼</span>
+      </div>
+      <div class="summary-amount" id="totalExpense">0,00 ₺</div>
+      <div class="summary-sub">Girdileri görmek için dokun</div>
+    </div>
+  </div>
+
+  <!-- Net Bakiye -->
+  <div class="net-bar">
+    <span>Dönem Net Durumu:</span>
+    <span id="netBalance">0,00 ₺</span>
+  </div>
+
+  <!-- Gider Kategorileri Kutuları -->
+  <div class="section-title">Gider Kategorileri (Detay için dokun)</div>
+  <div class="cat-grid" id="expenseCategoriesGrid"></div>
+
+  <!-- Yeni Kayıt Ekleme Butonu -->
+  <button class="fab" onclick="openAddModal()">+</button>
+
+  <!-- 1. MODAL: YENİ KAYIT EKLE -->
+  <div class="modal" id="addModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Yeni Kayıt Ekle</h2>
+        <button class="close-btn" onclick="closeModal('addModal')">&times;</button>
+      </div>
+
+      <div class="type-toggle">
+        <button type="button" class="type-btn active-exp" id="btnTypeExp" onclick="setEntryType('expense')">GİDER EKLE</button>
+        <button type="button" class="type-btn" id="btnTypeInc" onclick="setEntryType('income')">GELİR EKLE</button>
+      </div>
+
+      <div class="form-group">
+        <label>Kategori</label>
+        <select id="entryCategory" onchange="handleCategoryChange()"></select>
+      </div>
+
+      <div class="form-group" id="currencyUnitGroup" style="display:none;">
+        <label>Birim Türü</label>
+        <select id="unitType" onchange="calculateLivePreview()">
+          <option value="USD">Amerikan Doları ($)</option>
+          <option value="EUR">Euro (€)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label id="amountLabel">Tutar (₺)</label>
+        <input type="number" step="any" id="entryAmount" placeholder="Örn: 500" oninput="calculateLivePreview()">
+      </div>
+
+      <div class="calc-preview" id="calcPreview"></div>
+
+      <div class="form-group">
+        <label>Tarih</label>
+        <input type="date" id="entryDate">
+      </div>
+
+      <div class="form-group">
+        <label>Açıklama (İsteğe bağlı)</label>
+        <input type="text" id="entryDesc" placeholder="Örn: Market alışverişi, çeyrek altın...">
+      </div>
+
+      <button class="save-btn" onclick="saveEntry()">Kaydet</button>
+    </div>
+  </div>
+
+  <!-- 2. MODAL: GİRDİ LİSTESİ -->
+  <div class="modal" id="listModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="listModalTitle">Kayıtlar</h2>
+        <button class="close-btn" onclick="closeModal('listModal')">&times;</button>
+      </div>
+      <div id="listModalSub" style="font-size:0.78rem; color:#38bdf8; margin-bottom:10px;"></div>
+      <div class="entry-list" id="entryListContainer"></div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL: KURLARI GÜNCELLE -->
+  <div class="modal" id="rateModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Güncel Kur & Altın Fiyatları</h2>
+        <button class="close-btn" onclick="closeModal('rateModal')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Dolar Kuru (1 $ = ? ₺)</label>
+        <input type="number" step="any" id="inputUsd">
+      </div>
+      <div class="form-group">
+        <label>Euro Kuru (1 € = ? ₺)</label>
+        <input type="number" step="any" id="inputEur">
+      </div>
+      <div class="form-group">
+        <label>Gram Altın (1 Gr = ? ₺)</label>
+        <input type="number" step="any" id="inputGold">
+      </div>
+      <button class="save-btn" onclick="saveManualRates()">Fiyatları Güncelle</button>
+      <button class="save-btn" style="background:#334155; margin-top:8px;" onclick="fetchLiveRates(true)">İnternetten Otomatik Çek</button>
+    </div>
+  </div>
+
+<script>
+  // Kategoriler
+  const INCOME_CATS = [
+    "Maaş",
+    "Ek Gelir",
+    "Verilen (Alındı) Borç",
+    "Verilen (Alındı) Borç (Döviz)",
+    "Verilen (Alındı) Borç (Altın)"
+  ];
+
+  const EXPENSE_CATS = [
+    "Kredi Kartı",
+    "Market",
+    "Otomatik Ödemeler",
+    "Yemek",
+    "Kuaför",
+    "Ev",
+    "Araba",
+    "Fatura",
+    "Sağlık",
+    "Sigara",
+    "Eğlence",
+    "Giyim",
+    "Kahve",
+    "Alınan (Verilecek) Borç",
+    "Alınan (Verilecek) Borç (Döviz)",
+    "Alınan (Verilecek) Borç (Altın)",
+    "Mücevher",
+    "Tatil",
+    "Hediye",
+    "Taksit",
+    "Birikim",
+    "Diğer"
+  ];
+
+  // Varsayılan Kurlar ve Veri Deposu
+  let rates = JSON.parse(localStorage.getItem('md_rates')) || { USD: 34.50, EUR: 37.20, GOLD: 3050.00 };
+  let entries = JSON.parse(localStorage.getItem('md_entries')) || [];
+  let currentType = 'expense';
+
+  // Başlangıç Ayarları
+  window.onload = () => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    document.getElementById('monthPicker').value = `${yyyy}-${mm}`;
+    document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
+    
+    updateRateDisplay();
+    fetchLiveRates(false);
+    renderAll();
+  };
+
+  // İnternetten Güncel Kur Çekme (Ücretsiz Açık API)
+  async function fetchLiveRates(notify) {
+    const statusEl = document.getElementById('liveStatus');
+    try {
+      statusEl.textContent = "↻ Kurlar güncelleniyor...";
+      statusEl.style.color = "var(--gold)";
+      const res = await fetch('https://open.er-api.com/v6/latest/USD');
+      const data = await res.json();
+      if (data && data.rates && data.rates.TRY) {
+        const usdTry = data.rates.TRY;
+        const eurTry = usdTry / data.rates.EUR;
+        rates.USD = parseFloat(usdTry.toFixed(2));
+        rates.EUR = parseFloat(eurTry.toFixed(2));
+        
+        // Ons altın üzerinden yaklaşık gram altın (XAU varsa)
+        if (data.rates.XAU) {
+          const onsUsd = 1 / data.rates.XAU;
+          const gramTry = (onsUsd * usdTry) / 31.1035;
+          rates.GOLD = parseFloat(gramTry.toFixed(2));
+        }
+        localStorage.setItem('md_rates', JSON.stringify(rates));
+        updateRateDisplay();
+        renderAll();
+        statusEl.textContent = "● Güncel Kur";
+        statusEl.style.color = "var(--green)";
+        if (notify) alert("Kurlar internetten güncellendi!");
+      }
+    } catch (e) {
+      statusEl.textContent = "● Çevrimdışı Kur";
+      statusEl.style.color = "var(--muted)";
+      if (notify) alert("İnternet bağlantısı yok, mevcut kayıtlı kurlar kullanılıyor.");
+    }
+  }
+
+  function updateRateDisplay() {
+    document.getElementById('dispUsd').textContent = `${rates.USD.toFixed(2)} ₺`;
+    document.getElementById('dispEur').textContent = `${rates.EUR.toFixed(2)} ₺`;
+    document.getElementById('dispGold').textContent = `${rates.GOLD.toFixed(2)} ₺`;
+  }
+
+  function openRateModal() {
+    document.getElementById('inputUsd').value = rates.USD;
+    document.getElementById('inputEur').value = rates.EUR;
+    document.getElementById('inputGold').value = rates.GOLD;
+    document.getElementById('rateModal').classList.add('active');
+  }
+
+  function saveManualRates() {
+    const u = parseFloat(document.getElementById('inputUsd').value);
+    const e = parseFloat(document.getElementById('inputEur').value);
+    const g = parseFloat(document.getElementById('inputGold').value);
+    if (u > 0) rates.USD = u;
+    if (e > 0) rates.EUR = e;
+    if (g > 0) rates.GOLD = g;
+    localStorage.setItem('md_rates', JSON.stringify(rates));
+    updateRateDisplay();
+    closeModal('rateModal');
+    renderAll();
+  }
+
+  // Kaydın Güncel TL Değerini Hesapla
+  function getEntryTryValue(item) {
+    if (item.assetType === 'GOLD') {
+      return item.rawAmount * rates.GOLD;
+    } else if (item.assetType === 'USD') {
+      return item.rawAmount * rates.USD;
+    } else if (item.assetType === 'EUR') {
+      return item.rawAmount * rates.EUR;
+    }
+    return item.rawAmount;
+  }
+
+  // Seçili Döneme Göre Kayıtları Filtrele (Kredi Kartı 18'i - 18'i Kuralı Dahil)
+  function getFilteredEntries() {
+    const selectedMonth = document.getElementById('monthPicker').value; // YYYY-MM
+    if (!selectedMonth) return entries;
+
+    const [year, month] = selectedMonth.split('-').map(Number);
+    // Kredi Kartı Hesap Kesim Aralığı: Önceki ayın 18'i -> Bu ayın 18'i
+    const ccStart = new Date(year, month - 2, 18, 0, 0, 0);
+    const ccEnd = new Date(year, month - 1, 18, 23, 59, 59);
+
+    return entries.filter(item => {
+      if (item.type === 'expense' && item.category === 'Kredi Kartı') {
+        const d = new Date(item.date + 'T12:00:00');
+        return d >= ccStart && d <= ccEnd;
+      } else {
+        return item.date.startsWith(selectedMonth);
+      }
+    });
+  }
+
+  // Tüm Ekranı Çiz
+  function renderAll() {
+    const filtered = getFilteredEntries();
+    let totalInc = 0;
+    let totalExp = 0;
+
+    filtered.forEach(item => {
+      const val = getEntryTryValue(item);
+      if (item.type === 'income') totalInc += val;
+      else totalExp += val;
+    });
+
+    document.getElementById('totalIncome').textContent = formatMoney(totalInc);
+    document.getElementById('totalExpense').textContent = formatMoney(totalExp);
+
+    const net = totalInc - totalExp;
+    const netEl = document.getElementById('netBalance');
+    netEl.textContent = formatMoney(net);
+    netEl.style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
+
+    // Gider Kategorilerini Kutular Halinde Çiz
+    const grid = document.getElementById('expenseCategoriesGrid');
+    grid.innerHTML = '';
+
+    const selectedMonth = document.getElementById('monthPicker').value;
+    const [year, month] = selectedMonth.split('-').map(Number);
+
+    EXPENSE_CATS.forEach(cat => {
+      const catItems = filtered.filter(i => i.type === 'expense' && i.category === cat);
+      let catSum = 0;
+      let jewelryGrams = 0;
+      let jewelryCount = 0;
+
+      catItems.forEach(i => {
+        catSum += getEntryTryValue(i);
+        if (cat === 'Mücevher') {
+          jewelryGrams += i.rawAmount;
+          jewelryCount += 1;
+        }
+      });
+
+      const card = document.createElement('div');
+      card.className = 'cat-card';
+      card.onclick = () => openListModal('expense', cat);
+
+      let extraHtml = '';
+      if (cat === 'Kredi Kartı') {
+        const prevM = month === 1 ? 12 : month - 1;
+        extraHtml = `<div class="cat-cc-info">Kesim: ${prevM}/18 - ${month}/18 | Son Öd: ${month}/27</div>`;
+      } else if (cat === 'Mücevher') {
+        extraHtml = `<div class="cat-extra">${jewelryCount} Adet İşlem • Toplam ${jewelryGrams} Gr</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="cat-name">${cat}</div>
+        <div>
+          <div class="cat-total">${formatMoney(catSum)}</div>
+          ${extraHtml}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Yeni Kayıt Modalı İşlemleri
+  function openAddModal() {
+    setEntryType('expense');
+    document.getElementById('entryAmount').value = '';
+    document.getElementById('entryDesc').value = '';
+    document.getElementById('calcPreview').style.display = 'none';
+    document.getElementById('addModal').classList.add('active');
+  }
+
+  function setEntryType(type) {
+    currentType = type;
+    const btnExp = document.getElementById('btnTypeExp');
+    const btnInc = document.getElementById('btnTypeInc');
+    const select = document.getElementById('entryCategory');
+
+    btnExp.className = type === 'expense' ? 'type-btn active-exp' : 'type-btn';
+    btnInc.className = type === 'income' ? 'type-btn active-inc' : 'type-btn';
+
+    select.innerHTML = '';
+    const list = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+    list.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      select.appendChild(opt);
+    });
+    handleCategoryChange();
+  }
+
+  function handleCategoryChange() {
+    const cat = document.getElementById('entryCategory').value;
+    const currGroup = document.getElementById('currencyUnitGroup');
+    const amountLabel = document.getElementById('amountLabel');
+    const amountInput = document.getElementById('entryAmount');
+
+    if (cat.includes('(Döviz)')) {
+      currGroup.style.display = 'block';
+      amountLabel.textContent = 'Döviz Miktarı';
+      amountInput.placeholder = 'Örn: 100';
+    } else if (cat.includes('(Altın)') || cat === 'Mücevher') {
+      currGroup.style.display = 'none';
+      amountLabel.textContent = 'Altın Miktarı (Gram)';
+      amountInput.placeholder = 'Örn: 1 veya 2.5';
+    } else {
+      currGroup.style.display = 'none';
+      amountLabel.textContent = 'Tutar (₺)';
+      amountInput.placeholder = 'Örn: 250';
+    }
+    calculateLivePreview();
+  }
+
+  function calculateLivePreview() {
+    const cat = document.getElementById('entryCategory').value;
+    const val = parseFloat(document.getElementById('entryAmount').value);
+    const preview = document.getElementById('calcPreview');
+
+    if (!val || val <= 0) {
+      preview.style.display = 'none';
+      return;
+    }
+
+    if (cat.includes('(Döviz)')) {
+      const unit = document.getElementById('unitType').value;
+      const rate = unit === 'USD' ? rates.USD : rates.EUR;
+      preview.textContent = `Güncel Kur (${rate} ₺) Karşılığı: ${formatMoney(val * rate)}`;
+      preview.style.display = 'block';
+    } else if (cat.includes('(Altın)') || cat === 'Mücevher') {
+      preview.textContent = `Güncel Altın (${rates.GOLD} ₺/Gr) Karşılığı: ${formatMoney(val * rates.GOLD)}`;
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+  }
+
+  function saveEntry() {
+    const category = document.getElementById('entryCategory').value;
+    const rawAmount = parseFloat(document.getElementById('entryAmount').value);
+    const date = document.getElementById('entryDate').value;
+    const desc = document.getElementById('entryDesc').value.trim();
+
+    if (!rawAmount || rawAmount <= 0 || !date) {
+      alert('Lütfen geçerli bir miktar ve tarih girin.');
+      return;
+    }
+
+    let assetType = 'TRY';
+    if (category.includes('(Döviz)')) {
+      assetType = document.getElementById('unitType').value;
+    } else if (category.includes('(Altın)') || category === 'Mücevher') {
+      assetType = 'GOLD';
+    }
+
+    entries.push({
+      id: Date.now(),
+      type: currentType,
+      category,
+      rawAmount,
+      assetType,
+      date,
+      desc
+    });
+
+    localStorage.setItem('md_entries', JSON.stringify(entries));
+    closeModal('addModal');
+    renderAll();
+  }
+
+  // Kayıt Listesi Modalı
+  function openListModal(type, categoryFilter) {
+    const filtered = getFilteredEntries().filter(i => {
+      if (i.type !== type) return false;
+      if (categoryFilter !== 'ALL' && i.category !== categoryFilter) return false;
+      return true;
+    });
+
+    const title = categoryFilter === 'ALL'
+      ? (type === 'income' ? 'Tüm Gelir Girdileri' : 'Tüm Gider Girdileri')
+      : `${categoryFilter} Girdileri`;
+    document.getElementById('listModalTitle').textContent = title;
+
+    const subEl = document.getElementById('listModalSub');
+    if (categoryFilter === 'Kredi Kartı') {
+      const [y, m] = document.getElementById('monthPicker').value.split('-').map(Number);
+      const prevM = m === 1 ? 12 : m - 1;
+      subEl.textContent = `Hesap Kesim: ${prevM} Ayının 18'i - ${m} Ayının 18'i | Son Ödeme: ${m} Ayının 27'si`;
+    } else if (categoryFilter === 'Mücevher') {
+      const totalGr = filtered.reduce((acc, i) => acc + i.rawAmount, 0);
+      const totalTl = filtered.reduce((acc, i) => acc + getEntryTryValue(i), 0);
+      subEl.textContent = `Toplam ${filtered.length} Adet İşlem • ${totalGr} Gram • Güncel Değer: ${formatMoney(totalTl)}`;
+    } else {
+      subEl.textContent = '';
+    }
+
+    const container = document.getElementById('entryListContainer');
+    container.innerHTML = '';
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">Bu dönem için kayıt bulunamadı.</div>';
+    } else {
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(item => {
+        const tryVal = getEntryTryValue(item);
+        let unitBadge = '';
+        if (item.assetType === 'GOLD') unitBadge = ` (${item.rawAmount} Gr Altın)`;
+        else if (item.assetType === 'USD') unitBadge = ` (${item.rawAmount} $)`;
+        else if (item.assetType === 'EUR') unitBadge = ` (${item.rawAmount} €)`;
+
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = `
+          <div class="entry-info">
+            <span class="entry-cat">${item.category}${unitBadge}</span>
+            ${item.desc ? `<span class="entry-desc">${item.desc}</span>` : ''}
+            <span class="entry-date">${item.date}</span>
+          </div>
+          <div class="entry-right">
+            <span class="entry-val" style="color:${item.type === 'income' ? 'var(--green)' : 'var(--red)'}">
+              ${formatMoney(tryVal)}
+            </span>
+            <button class="del-btn" onclick="deleteEntry(${item.id}, '${type}', '${categoryFilter}')">Sil</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById('listModal').classList.add('active');
+  }
+
+  function deleteEntry(id, type, categoryFilter) {
+    if (!confirm('Bu kaydı silmek istiyor musun?')) return;
+    entries = entries.filter(i => i.id !== id);
+    localStorage.setItem('md_entries', JSON.stringify(entries));
+    renderAll();
+    openListModal(type, categoryFilter);
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+
+  function formatMoney(num) {
+    return num.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+  }
+</script>
+</body>
+</html>
